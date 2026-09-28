@@ -117,18 +117,37 @@ public final class Crypt {
         BlockState floor = Blocks.POLISHED_DEEPSLATE.defaultBlockState();
         BlockState air = Blocks.AIR.defaultBlockState();
         int cx = marker.getX();
+        int mz = marker.getZ();
+        int my = marker.getY();
 
-        // ---- the stairwell: north and down, one step per block, stopping
-        //      six above the crypt floor — the hand-built vestibule
-        //      (crypt_stairwell_1) takes the last descent. ----
-        int y = marker.getY() - 1; // first step below the church floor
-        int z = marker.getZ();
-        while (y > FLOOR_Y + 6) {
+        // ---- the hand-built crypt: the barrow portal stands AT THE TOP,
+        //      in the church where the lodestone marked it. Its flights take
+        //      the first six down; the carved tunnel takes the rest. ----
+        var manager = server.getStructureTemplateManager();
+        var vestibule = manager.get(Identifier.fromNamespaceAndPath(CharonsEcho.MOD_ID, "crypt_stairwell_1"));
+        var weekRoom = manager.get(Identifier.fromNamespaceAndPath(CharonsEcho.MOD_ID, "crypt_week_1"));
+        if (vestibule.isEmpty() || weekRoom.isEmpty()) {
+            System.out.println("[CharonsEcho] crypt kit missing — crypt not built");
+            return;
+        }
+        // Entomb every older digging first — legacy carves and earlier
+        // layouts alike get sealed in the rock before the new crypt forms.
+        bury(graveyard, cx - 64, FLOOR_Y - 2, mz - 130, cx + 20, FLOOR_Y + 14, mz - 8);
+        // The portal: its face at the marker, its buried flights beneath
+        // the church floor, descending north.
+        pasteAt(graveyard, vestibule.get(), cx, my - 6, mz - 3, Rotation.NONE);
+        box(graveyard, cx - 3, my - 7, mz - 6, cx + 3, my - 7, mz, floor.getBlock());
+        // Open its bottom arch northward into the tunnel.
+        box(graveyard, cx - 1, my - 6, mz - 7, cx + 1, my - 4, mz - 6, Blocks.AIR);
+
+        // ---- the tunnel: north and down from the portal's foot. ----
+        int y = my - 6;
+        int z = mz - 6;
+        while (y > FLOOR_Y) {
             z--; // north
             y--;
             for (int dx = -1; dx <= 1; dx++) {
                 graveyard.getChunk((cx + dx) >> 4, z >> 4);
-                // step + headroom
                 graveyard.setBlock(new BlockPos(cx + dx, y, z),
                         Blocks.DEEPSLATE_BRICK_STAIRS.defaultBlockState()
                                 .setValue(net.minecraft.world.level.block.state.properties
@@ -139,7 +158,6 @@ public final class Crypt {
                     graveyard.setBlock(new BlockPos(cx + dx, y + dy, z), air, 2);
                 }
             }
-            // side walls
             graveyard.setBlock(new BlockPos(cx - 2, y, z), wall, 2);
             graveyard.setBlock(new BlockPos(cx + 2, y, z), wall, 2);
             for (int dy = 1; dy <= 4; dy++) {
@@ -152,30 +170,12 @@ public final class Crypt {
             }
         }
 
-        // ---- the hand-built crypt: vestibule, week room, sealed spine ----
-        var manager = server.getStructureTemplateManager();
-        var vestibule = manager.get(Identifier.fromNamespaceAndPath(CharonsEcho.MOD_ID, "crypt_stairwell_1"));
-        var weekRoom = manager.get(Identifier.fromNamespaceAndPath(CharonsEcho.MOD_ID, "crypt_week_1"));
-        if (vestibule.isEmpty() || weekRoom.isEmpty()) {
-            System.out.println("[CharonsEcho] crypt kit missing — crypt not built");
-            return;
-        }
-        // Vestibule: portal at the stair's foot, flights taking the last six
-        // down. Its kiosk is buried in the earth — no one sees it, and the
-        // arch inside is what matters.
-        int zc = z - 15;                       // the spine's z line (room center)
-        // Entomb any older diggings first (a reset over a legacy carved
-        // crypt leaves its spine and halls in the rock — seal them whole).
-        bury(graveyard, cx - 16, FLOOR_Y - 2, z - 100, cx + 16, FLOOR_Y + 6, z - 23);
-        bury(graveyard, cx - 3, FLOOR_Y - 2, z - 7, cx + 3, FLOOR_Y + 13, z - 1);
-        pasteAt(graveyard, vestibule.get(), cx, FLOOR_Y, z - 4, Rotation.NONE);
-        box(graveyard, cx - 3, FLOOR_Y - 1, z - 7, cx + 3, FLOOR_Y - 1, z, floor.getBlock());
-        // Week room, abutting the vestibule's north face.
+        // ---- the week room at the tunnel's end. ----
+        int zc = z - 8;                        // the spine's z line (room center)
         bury(graveyard, cx - 7, FLOOR_Y - 2, zc - 7, cx + 7, FLOOR_Y + 7, zc + 7);
         pasteAt(graveyard, weekRoom.get(), cx, FLOOR_Y - 1, zc, Rotation.NONE);
-        // Open the way: through the vestibule's sealed bottom arch and the
-        // room's south wall.
-        box(graveyard, cx - 1, FLOOR_Y, z - 8, cx + 1, FLOOR_Y + 2, z - 7, Blocks.AIR);
+        // Open the room's south wall to the last step.
+        box(graveyard, cx - 1, FLOOR_Y, zc + 7, cx + 1, FLOOR_Y + 2, zc + 8, Blocks.AIR);
         // The seven day-shelves are wherever the builder put them.
         var found = scanShelves(graveyard, cx - 7, FLOOR_Y - 1, zc - 7, 15, 8, 15);
         for (int i = 0; i < 7; i++) {
