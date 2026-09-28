@@ -92,6 +92,8 @@ public final class CharonConfig {
     public static volatile int vaultRansomLevels = 30;
     /** Real days before an unransomed item is forfeited to Charon. */
     public static volatile int vaultExpiryDays = 30;
+    /** Longest river span /charon bridge will tile (blocks, marker to marker). */
+    public static volatile int bridgeMaxSpan = 48;
 
     private CharonConfig() {}
 
@@ -142,6 +144,7 @@ public final class CharonConfig {
             vaultRansomObols = clamp(inted(p, "vault-ransom-obols", vaultRansomObols), 1, 64);
             vaultRansomLevels = clamp(inted(p, "vault-ransom-levels", vaultRansomLevels), 1, 1000);
             vaultExpiryDays = clamp(inted(p, "vault-expiry-days", vaultExpiryDays), 1, 3650);
+            bridgeMaxSpan = clamp(inted(p, "bridge-max-span", bridgeMaxSpan), 14, 128);
 
             // Always write the full file back — documented, sectioned, current.
             Files.createDirectories(file.getParent());
@@ -372,6 +375,17 @@ public final class CharonConfig {
             # Real-world days before an unransomed item is forfeited to
             # Charon forever.  Range 1-3650.  Default 30.
             vault-expiry-days=%d
+
+            # ---- Bridges ----
+
+            # Gravekeepers span the river: place CHISELED DEEPSLATE on each
+            # bank with a wall sign reading "bridge" — the sign's face points
+            # across the water — then run /charon bridge near one stone.
+            # The mod finds the paired stone, lays an abutment at each bank,
+            # and tiles span segments between; the stones dissolve into the
+            # bridge.  This is the longest marker-to-marker span it will
+            # attempt.  Range 14-128.  Default 48.
+            bridge-max-span=%d
             """.formatted(setDefaultSize, setMaxSize, wakeTimeoutSeconds,
                 (int) ghostTetherRadius, instantFerry,
                 tollXpPercent, orchardSeedPrice, orchardTreeCap,
@@ -383,7 +397,8 @@ public final class CharonConfig {
                 warGolemHealth, warGolemDamage,
                 warKits, warGolemCount, warTeams, warMarks, soulGates,
                 soulGateMinArea, soulGateMaxArea,
-                vaultDisplayLimit, vaultRansomObols, vaultRansomLevels, vaultExpiryDays);
+                vaultDisplayLimit, vaultRansomObols, vaultRansomLevels, vaultExpiryDays,
+                bridgeMaxSpan);
     }
 
     private static int inted(Properties p, String key, int def) {

@@ -13,10 +13,16 @@
   re-dressed: tuff for the gray masonry, pale oak for the woodwork, glow
   lichen for the vines, the aisle in purple. Existing worlds adopt it with
   the documented `church.dat` reset.
+- **Bridges over the Styx.** Gravekeepers span the river: place chiseled
+  deepslate on each bank with a wall sign reading "bridge" — the sign's face
+  points across the water — then run `/charon bridge` near one stone. The
+  mod finds the paired stone, measures the span (rivers vary; the kit
+  doesn't care), lays a hand-built abutment at each bank, and tiles span
+  segments between, lantern posts and swagged chains included. The stones
+  dissolve into the bridge. Config: `bridge-max-span` (default 48).
 - **New shipped landmarks, awaiting their systems:** the Charon memorial
-  (the ferryman poling his skiff across a sunken pool), the Styx dock, the
-  five-piece hand-built crypt kit, and the two-piece river bridge kit. Their
-  wiring — bridge spans built by gravekeeper command, the crypt re-carved
+  (the ferryman poling his skiff across a sunken pool), the Styx dock, and
+  the five-piece hand-built crypt kit. Their wiring — the crypt re-carved
   from templates, the memorial and dock placed on the river — lands in
   coming updates; the builds ship now so the Studio stays the single source
   of truth.
