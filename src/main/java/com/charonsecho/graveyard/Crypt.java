@@ -48,8 +48,9 @@ public final class Crypt {
 
     private static final int FLOOR_Y = 38; // below the rivers, as the dead prefer
     /** The template crypt's actual floor: the stairwell chain descends in
-     *  whole six-block units from wherever the lodestone starts, so the
-     *  floor lands at or just below FLOOR_Y. Persisted per world. */
+     *  whole units — each unit's flights drop four blocks — from wherever
+     *  the lodestone starts, so the floor lands at or just below FLOOR_Y.
+     *  Persisted per world. */
     private static int floorY = FLOOR_Y;
 
     private static Path file;
@@ -124,7 +125,7 @@ public final class Crypt {
 
         // ---- the hand-built crypt: the barrow portal stands AT THE TOP,
         //      in the church where the lodestone marked it, and the same
-        //      stairwell unit chains down, six blocks a flight, until the
+        //      stairwell unit chains down, four blocks a flight, until the
         //      crypt floor lies below the waterline. ----
         var manager = server.getStructureTemplateManager();
         var vestibule = manager.get(Identifier.fromNamespaceAndPath(CharonsEcho.MOD_ID, "crypt_stairwell_1"));
@@ -133,25 +134,27 @@ public final class Crypt {
             System.out.println("[CharonsEcho] crypt kit missing — crypt not built");
             return;
         }
-        // The chain: whole stairwell units, each descending six, from the
-        // lodestone's level down past the waterline. Start at y200 and the
-        // chain simply grows — the lodestone only marks where it begins.
-        int units = Math.max(1, (int) Math.ceil((my - FLOOR_Y) / 6.0));
-        floorY = my - 6 * units;
+        // The chain: whole stairwell units from the lodestone's level down
+        // past the waterline. Each unit's flights carry you down FOUR — in
+        // at feet-level template y6, off the last stair at y2 — so the
+        // chain steps four per unit. Start it at y200 and it simply grows;
+        // the lodestone only marks where it begins.
+        int units = Math.max(1, (int) Math.ceil((my - FLOOR_Y) / 4.0));
+        floorY = my - 4 * units;
 
         // Entomb every older digging first — legacy carves and earlier
         // layouts alike get sealed in the rock before the new crypt forms.
         bury(graveyard, cx - 64, floorY - 2, mz - 160, cx + 20, Math.min(my - 1, 52), mz - 8);
 
         for (int k = 0; k < units; k++) {
-            int grade = my - 6 * k;
+            int grade = my - 4 * k;            // this unit's entrance feet-level
             int centerZ = mz - 3 - 7 * k;
             // Seal the earth around this unit — but never above the church
             // floor, where the top units stand in the open.
             bury(graveyard, cx - 3, grade - 7, centerZ - 3,
                     cx + 3, Math.min(grade + 8, my - 1), centerZ + 3);
             pasteAt(graveyard, vestibule.get(), cx, grade - 6, centerZ, Rotation.NONE);
-            // Landing floor under this unit's flights.
+            // Solid ground under any of the template's floor openings.
             box(graveyard, cx - 3, grade - 7, centerZ - 3, cx + 3, grade - 7, centerZ + 3,
                     floor.getBlock());
         }
@@ -162,12 +165,15 @@ public final class Crypt {
         bury(graveyard, cx - 7, floorY - 2, zc - 7, cx + 7, floorY + 7, zc + 7);
         pasteAt(graveyard, weekRoom.get(), cx, floorY - 1, zc, Rotation.NONE);
 
-        // Every junction arch, punched only after every paste is down — a
-        // later unit's shell would re-seal an earlier unit's doorway.
+        // Every junction, punched only after every paste is down — a later
+        // unit's shell would re-seal an earlier unit's doorway. The passage
+        // is door-width: the next unit's south face carries its own frame
+        // pillars, and off the last stair (feet at grade - 4) you step
+        // straight through onto the next entrance landing at the same level.
         for (int k = 0; k < units; k++) {
-            int grade = my - 6 * k;
+            int grade = my - 4 * k;
             int centerZ = mz - 3 - 7 * k;
-            box(graveyard, cx - 1, grade - 6, centerZ - 4, cx + 1, grade - 4, centerZ - 3,
+            box(graveyard, cx, grade - 4, centerZ - 4, cx, grade - 2, centerZ - 3,
                     Blocks.AIR);
         }
         // Open the room's south wall to the last landing.
