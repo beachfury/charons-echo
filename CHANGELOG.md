@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — the wilds remember
+## 1.4.0 — the wilds remember
 
 - **Ruins generate at last.** Six hand-finished ruins — a roofless cottage,
   a sheared watchtower, two field-wall fragments, a well, and a broken
