@@ -160,6 +160,10 @@ public final class StudioMode {
             // sets corners at the turns; the gate replaces the south run.
             new Category("fence_straight", 5, 3, 4, 1, false, 200),
             new Category("fence_corner", 3, 3, 4, 1, false, 200),
+            // Bridge kit: gravekeepers span the river by command — ends at
+            // the banks, mids tiled between (fence-kit doctrine, but wet).
+            new Category("bridge_end", 7, 7, 6, 1, false, 260),
+            new Category("bridge_mid", 6, 7, 6, 0, false, 260),
             // Crypt kit (the Church & Crypt Standard): stairwell digs 6 below
             // grade; rooms keep their interior air.
             new Category("crypt_stairwell", 7, 7, 8, 6, true, 212),
@@ -661,6 +665,11 @@ public final class StudioMode {
         x = 0; z = 232;
         x = addPlot(plots, "crypt_week_1", 15, 15, 8, true, x, z, gap);
         addPlot(plots, "crypt_room_1", 21, 21, 8, true, x, z, gap);
+
+        // Bridge kit row (z = 260): bank piece + tileable span piece.
+        x = 0; z = 260;
+        x = addPlot(plots, "bridge_end_1", 7, 7, 6, false, x, z, gap);
+        addPlot(plots, "bridge_mid_1", 6, 7, 6, false, x, z, gap);
 
         return List.copyOf(plots);
     }
