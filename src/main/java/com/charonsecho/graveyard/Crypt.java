@@ -164,11 +164,14 @@ public final class Crypt {
         // down. Its kiosk is buried in the earth — no one sees it, and the
         // arch inside is what matters.
         int zc = z - 15;                       // the spine's z line (room center)
-        bury(graveyard, cx - 4, FLOOR_Y - 2, z - 8, cx + 4, FLOOR_Y + 13, z);
+        // Entomb any older diggings first (a reset over a legacy carved
+        // crypt leaves its spine and halls in the rock — seal them whole).
+        bury(graveyard, cx - 16, FLOOR_Y - 2, z - 100, cx + 16, FLOOR_Y + 6, z - 23);
+        bury(graveyard, cx - 3, FLOOR_Y - 2, z - 7, cx + 3, FLOOR_Y + 13, z - 1);
         pasteAt(graveyard, vestibule.get(), cx, FLOOR_Y, z - 4, Rotation.NONE);
         box(graveyard, cx - 3, FLOOR_Y - 1, z - 7, cx + 3, FLOOR_Y - 1, z, floor.getBlock());
         // Week room, abutting the vestibule's north face.
-        bury(graveyard, cx - 8, FLOOR_Y - 2, z - 23, cx + 8, FLOOR_Y + 7, z - 9);
+        bury(graveyard, cx - 7, FLOOR_Y - 2, zc - 7, cx + 7, FLOOR_Y + 7, zc + 7);
         pasteAt(graveyard, weekRoom.get(), cx, FLOOR_Y - 1, zc, Rotation.NONE);
         // Open the way: through the vestibule's sealed bottom arch and the
         // room's south wall.
@@ -262,7 +265,9 @@ public final class Crypt {
         int zc = spineZ;
         for (int k = 0; k < tiles; k++) {
             int tileCx = spineX - 3 - 7 * k;
-            bury(level, tileCx - 4, FLOOR_Y - 2, zc - 4, tileCx + 4, FLOOR_Y + 7, zc + 4);
+            // Exact footprint only — a margin here once re-entombed every
+            // earlier hall's entrance as the spine grew.
+            bury(level, tileCx - 3, FLOOR_Y - 2, zc - 3, tileCx + 3, FLOOR_Y + 7, zc + 3);
             pasteAt(level, corridor.get(), tileCx, FLOOR_Y - 1, zc, Rotation.CLOCKWISE_90);
         }
         // Open the week room's west wall into the first tile.
@@ -449,12 +454,14 @@ public final class Crypt {
         ensureSpine(graveyard, s + 1);
         int xj = spineX - 17 - 14 * s;         // this hall's spine junction
         int hallCz = north ? zc - 14 : zc + 14;
-        bury(graveyard, xj - 11, FLOOR_Y - 2, hallCz - 11, xj + 11, FLOOR_Y + 7, hallCz + 11);
+        bury(graveyard, xj - 10, FLOOR_Y - 2, hallCz - 10, xj + 10, FLOOR_Y + 7, hallCz + 10);
         pasteAt(graveyard, hall.get(), xj, FLOOR_Y - 1, hallCz,
                 north ? Rotation.NONE : Rotation.CLOCKWISE_180);
-        // Punch the corridor wall into the hall's open arch.
+        // Punch clean through: corridor shell AND the hall's face plane —
+        // the arch should be open in the template, but a doorway is not a
+        // thing to leave to luck.
         int wall1 = north ? zc - 2 : zc + 2;
-        int wall2 = north ? zc - 3 : zc + 3;
+        int wall2 = north ? zc - 4 : zc + 4;
         box(graveyard, xj - 1, FLOOR_Y, Math.min(wall1, wall2),
                 xj + 1, FLOOR_Y + 2, Math.max(wall1, wall2), Blocks.AIR);
         // The month's ledger shelf: found, not computed.
