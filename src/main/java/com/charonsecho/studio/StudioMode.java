@@ -636,7 +636,8 @@ public final class StudioMode {
 
         // Gates row (z = 140): field entrances — lych gate + variations.
         x = 0; z = 140;
-        addPlot(plots, "gate_lych", 9, 7, 8, false, x, z, gap);
+        x = addPlot(plots, "gate_lych", 9, 7, 8, false, x, z, gap);
+        addPlot(plots, "gate_2", 9, 7, 8, false, x, z, gap);
 
         // Small stones row (z = 172): humble markers for rough ground.
         x = 0; z = 172;

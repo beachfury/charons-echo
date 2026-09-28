@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased — the wilds remember
+
+- **Ruins generate at last.** Six hand-finished ruins — a roofless cottage,
+  a sheared watchtower, two field-wall fragments, a well, and a broken
+  processional arch — now claim the large decoration slots that have been
+  reserved for them since launch. The wilds finally show the folk who came
+  before.
+- **A second field gate.** The open iron gate joins the lych gate in the
+  rotation; new fields draw either.
+- **The church, remade in the graveyard's own stone.** The same build,
+  re-dressed: tuff for the gray masonry, pale oak for the woodwork, glow
+  lichen for the vines, the aisle in purple. Existing worlds adopt it with
+  the documented `church.dat` reset.
+- **New shipped landmarks, awaiting their systems:** the Charon memorial
+  (the ferryman poling his skiff across a sunken pool), the Styx dock, the
+  five-piece hand-built crypt kit, and the two-piece river bridge kit. Their
+  wiring — bridge spans built by gravekeeper command, the crypt re-carved
+  from templates, the memorial and dock placed on the river — lands in
+  coming updates; the builds ship now so the Studio stays the single source
+  of truth.
+
 ## 1.3.2 — the Ferryman's mint
 
 - **The direct obol recipe is gone.** Echo shard + gold + soul sand no longer
