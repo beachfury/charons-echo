@@ -56,39 +56,51 @@ public final class Bridges {
             return 0;
         }
         Direction dir = a.facing();
-        // Search a CORRIDOR down the sign's line — nobody eyeballs two stones
-        // onto the same axis across thirty blocks of river. The commanding
-        // stone's sign defines the bridge line; the far stone may stand a few
-        // blocks off it and only contributes the span distance.
+        // Search a wide CORRIDOR down the sign's line — nobody eyeballs two
+        // stones onto the same axis across thirty blocks of river. The
+        // commanding stone's sign defines the bridge line; the far stone may
+        // stand off it and only contributes the span distance.
         Direction perp = dir.getClockWise();
         Marker b = null;
         int span = 0;
-        boolean wrongFace = false;
+        int bestOff = Integer.MAX_VALUE;
+        var seen = new java.util.ArrayList<String>();
         int max = CharonConfig.bridgeMaxSpan;
-        outer:
         for (int d = 3; d <= max; d++) {
-            for (int la = 0; la <= 10; la++) {
-                for (int lat : la == 0 ? new int[]{0} : new int[]{la, -la}) {
-                    for (int dy = -6; dy <= 6; dy++) {
-                        BlockPos p = a.pos().relative(dir, d).relative(perp, lat).above(dy);
-                        Direction f = markerFacing(level, p);
-                        if (f == null) continue;
-                        if (f == dir.getOpposite()) {
+            for (int lat = -16; lat <= 16; lat++) {
+                for (int dy = -8; dy <= 8; dy++) {
+                    BlockPos p = a.pos().relative(dir, d).relative(perp, lat).above(dy);
+                    Direction f = markerFacing(level, p);
+                    if (f == null) continue;
+                    if (f == dir.getOpposite()) {
+                        if (b == null || Math.abs(lat) < bestOff) {
                             b = new Marker(p, f);
                             span = d;
-                            break outer;
+                            bestOff = Math.abs(lat);
                         }
-                        wrongFace = true;
+                    } else {
+                        seen.add(p.toShortString() + " (sign faces " + f
+                                + ", needs " + dir.getOpposite() + ")");
                     }
                 }
             }
+            if (b != null) break;
         }
         if (b == null) {
-            player.sendSystemMessage(Component.literal(wrongFace
-                    ? "A stone answers out there, but its sign faces the wrong way — "
-                      + "the two signs must face each other across the water."
-                    : "No answering stone within " + max + " blocks of where the sign points.")
+            player.sendSystemMessage(Component.literal(
+                    "No answering stone found. Your stone's sign points " + dir
+                    + "; searched " + max + " out, 16 to each side, 8 up and down.")
                     .withStyle(ChatFormatting.RED));
+            for (String s : seen) {
+                player.sendSystemMessage(Component.literal("  found: " + s)
+                        .withStyle(ChatFormatting.GRAY));
+            }
+            if (seen.isEmpty()) {
+                player.sendSystemMessage(Component.literal(
+                        "  (no bridge stones at all in that corridor — check the sign's"
+                        + " direction, or the span may exceed bridge-max-span)")
+                        .withStyle(ChatFormatting.GRAY));
+            }
             return 0;
         }
         if (span < 14) {
