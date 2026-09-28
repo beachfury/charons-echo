@@ -164,6 +164,9 @@ public final class StudioMode {
             // the banks, mids tiled between (fence-kit doctrine, but wet).
             new Category("bridge_end", 7, 7, 6, 1, false, 260),
             new Category("bridge_mid", 6, 7, 6, 0, false, 260),
+            // The Charon memorial: a one-off landmark like the church —
+            // three below grade so the pool ships with its water.
+            new Category("charon_memorial", 56, 32, 36, 3, true, 280),
             // Crypt kit (the Church & Crypt Standard): stairwell digs 6 below
             // grade; rooms keep their interior air.
             new Category("crypt_stairwell", 7, 7, 8, 6, true, 212),
@@ -670,6 +673,9 @@ public final class StudioMode {
         x = 0; z = 260;
         x = addPlot(plots, "bridge_end_1", 7, 7, 6, false, x, z, gap);
         addPlot(plots, "bridge_mid_1", 6, 7, 6, false, x, z, gap);
+
+        // The Charon memorial (z = 280): the ferryman, his skiff, his pool.
+        addPlot(plots, "charon_memorial", 56, 32, 36, true, 0, 280, gap);
 
         return List.copyOf(plots);
     }
