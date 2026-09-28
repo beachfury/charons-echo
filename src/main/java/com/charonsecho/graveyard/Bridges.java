@@ -56,27 +56,41 @@ public final class Bridges {
             return 0;
         }
         Direction dir = a.facing();
-        // Walk the sign's line of sight for the answering stone on the far bank.
+        // Search a CORRIDOR down the sign's line — nobody eyeballs two stones
+        // onto the same axis across thirty blocks of river. The commanding
+        // stone's sign defines the bridge line; the far stone may stand a few
+        // blocks off it and only contributes the span distance.
+        Direction perp = dir.getClockWise();
         Marker b = null;
+        int span = 0;
+        boolean wrongFace = false;
         int max = CharonConfig.bridgeMaxSpan;
-        for (int d = 3; d <= max && b == null; d++) {
-            for (int dy = -4; dy <= 4; dy++) {
-                BlockPos p = a.pos().relative(dir, d).above(dy);
-                Direction f = markerFacing(level, p);
-                if (f == dir.getOpposite()) {
-                    b = new Marker(p, f);
-                    break;
+        outer:
+        for (int d = 3; d <= max; d++) {
+            for (int la = 0; la <= 10; la++) {
+                for (int lat : la == 0 ? new int[]{0} : new int[]{la, -la}) {
+                    for (int dy = -6; dy <= 6; dy++) {
+                        BlockPos p = a.pos().relative(dir, d).relative(perp, lat).above(dy);
+                        Direction f = markerFacing(level, p);
+                        if (f == null) continue;
+                        if (f == dir.getOpposite()) {
+                            b = new Marker(p, f);
+                            span = d;
+                            break outer;
+                        }
+                        wrongFace = true;
+                    }
                 }
             }
         }
         if (b == null) {
-            player.sendSystemMessage(Component.literal(
-                    "No answering stone within " + max + " blocks of where the sign points.")
+            player.sendSystemMessage(Component.literal(wrongFace
+                    ? "A stone answers out there, but its sign faces the wrong way — "
+                      + "the two signs must face each other across the water."
+                    : "No answering stone within " + max + " blocks of where the sign points.")
                     .withStyle(ChatFormatting.RED));
             return 0;
         }
-        int span = Math.abs((b.pos().getX() - a.pos().getX())
-                + (b.pos().getZ() - a.pos().getZ()));   // one axis is zero
         if (span < 14) {
             player.sendSystemMessage(Component.literal(
                     "The banks are only " + span + " apart — the dead can wade that.")
@@ -126,7 +140,7 @@ public final class Bridges {
             mids++;
         }
         paste(level, end.get(), a.pos().relative(dir, 3), deckY - 2, toward);
-        paste(level, end.get(), b.pos().relative(dir.getOpposite(), 3), deckY - 2, back);
+        paste(level, end.get(), a.pos().relative(dir, span - 3), deckY - 2, back);
 
         // The stones have served: dissolve whatever the abutments left of them.
         for (Marker m : new Marker[]{a, b}) {
