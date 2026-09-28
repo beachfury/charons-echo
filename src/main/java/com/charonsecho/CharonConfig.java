@@ -379,8 +379,9 @@ public final class CharonConfig {
             # ---- Bridges ----
 
             # Gravekeepers span the river: place CHISELED DEEPSLATE on each
-            # bank with a wall sign reading "bridge" — the sign's face points
-            # across the water — then run /charon bridge near one stone.
+            # bank with a wall sign reading "bridge" mounted on the RIVER
+            # side of the stone — the two signs must face each other across
+            # the water — then run /charon bridge near one stone.
             # The mod finds the paired stone, lays an abutment at each bank,
             # and tiles span segments between; the stones dissolve into the
             # bridge.  This is the longest marker-to-marker span it will

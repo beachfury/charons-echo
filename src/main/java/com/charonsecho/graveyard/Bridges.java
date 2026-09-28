@@ -109,8 +109,10 @@ public final class Bridges {
                     .withStyle(ChatFormatting.RED));
             return 0;
         }
-        // The Styx must actually run between the stones.
-        int deckY = Math.max(a.pos().getY(), b.pos().getY());
+        // The Styx must actually run between the stones. The deck rides at
+        // the marker stones' own level — you step UP onto the bridge, not
+        // down (field-tested: one lower reads as sunken).
+        int deckY = Math.max(a.pos().getY(), b.pos().getY()) + 1;
         boolean water = false;
         for (int s = 4; s <= span - 4 && !water; s += 2) {
             BlockPos c = a.pos().relative(dir, s);

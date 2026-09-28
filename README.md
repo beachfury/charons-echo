@@ -157,6 +157,11 @@ world:
   dig below grade — coffins, roots, floors, and foundations ship.
 - `/charon plot new <category> <name>` stakes a plot,
   `/charon export [name]` captures it, `/charon place <name>` reviews it.
+- **Bridges:** place chiseled deepslate on each bank with a wall sign
+  reading `bridge` on the river side of the stone — the two signs face each
+  other across the water — then `/charon bridge` near either stone. The mod
+  measures the river and tiles the bridge kit across it; the stones dissolve
+  into the abutments.
 - Sets (style families): `/charon set new <name> [size]`, with a
   trust/approve/reopen lifecycle. Each graveyard region draws from ONE set.
 
