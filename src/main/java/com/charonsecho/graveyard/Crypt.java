@@ -276,6 +276,21 @@ public final class Crypt {
         int sealCx = spineX - 3 - 7 * (tiles - 1) - 1;
         pasteAt(level, seal.get(), sealCx, FLOOR_Y, zc, Rotation.COUNTERCLOCKWISE_90);
         sealSign(level, new BlockPos(sealCx + 2, FLOOR_Y, zc));
+        // Re-pasted tiles carry the template's unbroken shell — every known
+        // hall's doorway must be punched again, every time.
+        for (BlockPos shelf : MONTHS.values()) {
+            punchHallDoor(level, shelf);
+        }
+    }
+
+    /** The doorway between the spine and a hall, derived from its shelf. */
+    private static void punchHallDoor(ServerLevel level, BlockPos shelf) {
+        int xj = shelf.getX();
+        boolean north = shelf.getZ() < spineZ;
+        int w1 = north ? spineZ - 2 : spineZ + 2;
+        int w2 = north ? spineZ - 4 : spineZ + 4;
+        box(level, xj - 1, FLOOR_Y, Math.min(w1, w2),
+                xj + 1, FLOOR_Y + 2, Math.max(w1, w2), Blocks.AIR);
     }
 
     /**
@@ -460,10 +475,7 @@ public final class Crypt {
         // Punch clean through: corridor shell AND the hall's face plane —
         // the arch should be open in the template, but a doorway is not a
         // thing to leave to luck.
-        int wall1 = north ? zc - 2 : zc + 2;
-        int wall2 = north ? zc - 4 : zc + 4;
-        box(graveyard, xj - 1, FLOOR_Y, Math.min(wall1, wall2),
-                xj + 1, FLOOR_Y + 2, Math.max(wall1, wall2), Blocks.AIR);
+        punchHallDoor(graveyard, new BlockPos(xj, FLOOR_Y + 1, north ? zc - 23 : zc + 23));
         // The month's ledger shelf: found, not computed.
         var shelves = scanShelves(graveyard, xj - 10, FLOOR_Y - 1,
                 north ? zc - 24 : zc + 4, 21, 8, 21);
