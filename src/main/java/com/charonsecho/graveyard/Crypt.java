@@ -16,6 +16,7 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,10 +24,13 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.storage.LevelResource;
 
 /**
@@ -46,6 +50,9 @@ public final class Crypt {
 
     private static Path file;
     private static boolean built;
+    /** 0 = legacy code-carved crypt (pre-1.4 worlds); 1 = the hand-built
+     *  template crypt. Old worlds keep their layout until a crypt.dat reset. */
+    private static int layout;
     private static final BlockPos[] SHELVES = new BlockPos[7];
     /** The spine: where the north corridor leaves the week room. */
     private static int spineX = Integer.MIN_VALUE;
@@ -111,10 +118,12 @@ public final class Crypt {
         BlockState air = Blocks.AIR.defaultBlockState();
         int cx = marker.getX();
 
-        // ---- the stairwell: north and down, one step per block ----
+        // ---- the stairwell: north and down, one step per block, stopping
+        //      six above the crypt floor — the hand-built vestibule
+        //      (crypt_stairwell_1) takes the last descent. ----
         int y = marker.getY() - 1; // first step below the church floor
         int z = marker.getZ();
-        while (y > FLOOR_Y) {
+        while (y > FLOOR_Y + 6) {
             z--; // north
             y--;
             for (int dx = -1; dx <= 1; dx++) {
@@ -143,76 +152,125 @@ public final class Crypt {
             }
         }
 
-        // ---- the week room: 15x15, seven shelves on the north wall ----
-        int rz = z - 8; // room center, further north
-        int x0 = cx - 7, x1 = cx + 7, z0 = rz - 7, z1 = rz + 7;
-        for (int x = x0 - 1; x <= x1 + 1; x++) {
-            for (int zz = z0 - 1; zz <= z1 + 1; zz++) {
-                graveyard.getChunk(x >> 4, zz >> 4);
-                for (int yy = FLOOR_Y - 1; yy <= FLOOR_Y + 6; yy++) {
-                    boolean shell = x < x0 || x > x1 || zz < z0 || zz > z1
-                            || yy == FLOOR_Y - 1 || yy == FLOOR_Y + 6;
-                    graveyard.setBlock(new BlockPos(x, yy, zz),
-                            shell ? (yy == FLOOR_Y - 1 ? floor : wall) : air, 2);
-                }
-            }
+        // ---- the hand-built crypt: vestibule, week room, sealed spine ----
+        var manager = server.getStructureTemplateManager();
+        var vestibule = manager.get(Identifier.fromNamespaceAndPath(CharonsEcho.MOD_ID, "crypt_stairwell_1"));
+        var weekRoom = manager.get(Identifier.fromNamespaceAndPath(CharonsEcho.MOD_ID, "crypt_week_1"));
+        if (vestibule.isEmpty() || weekRoom.isEmpty()) {
+            System.out.println("[CharonsEcho] crypt kit missing — crypt not built");
+            return;
         }
-        // doorway from the stairwell (south wall center)
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dy = 0; dy <= 3; dy++) {
-                graveyard.setBlock(new BlockPos(cx + dx, FLOOR_Y + dy, z1 + 1), air, 2);
-            }
-        }
-        // connecting passage stairwell-end -> room
-        for (int zz = z1 + 1; zz <= z; zz++) {
-            for (int dx = -1; dx <= 1; dx++) {
-                graveyard.setBlock(new BlockPos(cx + dx, FLOOR_Y - 1, zz), floor, 2);
-                for (int dy = 0; dy <= 3; dy++) {
-                    graveyard.setBlock(new BlockPos(cx + dx, FLOOR_Y + dy, zz), air, 2);
-                }
-            }
-        }
-        // lanterns in the corners
-        for (int[] c : new int[][]{{x0 + 1, z0 + 1}, {x1 - 1, z0 + 1}, {x0 + 1, z1 - 1}, {x1 - 1, z1 - 1}}) {
-            graveyard.setBlock(new BlockPos(c[0], FLOOR_Y + 3, c[1]),
-                    Blocks.SOUL_LANTERN.defaultBlockState(), 2);
-        }
-        // the seven day-shelves, west to east along the north wall
+        // Vestibule: portal at the stair's foot, flights taking the last six
+        // down. Its kiosk is buried in the earth — no one sees it, and the
+        // arch inside is what matters.
+        int zc = z - 15;                       // the spine's z line (room center)
+        bury(graveyard, cx - 4, FLOOR_Y - 2, z - 8, cx + 4, FLOOR_Y + 13, z);
+        pasteAt(graveyard, vestibule.get(), cx, FLOOR_Y, z - 4, Rotation.NONE);
+        box(graveyard, cx - 3, FLOOR_Y - 1, z - 7, cx + 3, FLOOR_Y - 1, z, floor.getBlock());
+        // Week room, abutting the vestibule's north face.
+        bury(graveyard, cx - 8, FLOOR_Y - 2, z - 23, cx + 8, FLOOR_Y + 7, z - 9);
+        pasteAt(graveyard, weekRoom.get(), cx, FLOOR_Y - 1, zc, Rotation.NONE);
+        // Open the way: through the vestibule's sealed bottom arch and the
+        // room's south wall.
+        box(graveyard, cx - 1, FLOOR_Y, z - 8, cx + 1, FLOOR_Y + 2, z - 7, Blocks.AIR);
+        // The seven day-shelves are wherever the builder put them.
+        var found = scanShelves(graveyard, cx - 7, FLOOR_Y - 1, zc - 7, 15, 8, 15);
         for (int i = 0; i < 7; i++) {
-            BlockPos shelf = new BlockPos(cx - 6 + i * 2, FLOOR_Y + 1, z0);
-            graveyard.setBlock(shelf, Blocks.CHISELED_BOOKSHELF.defaultBlockState()
-                    .setValue(net.minecraft.world.level.block.state.properties
-                            .BlockStateProperties.HORIZONTAL_FACING,
-                            net.minecraft.core.Direction.SOUTH), 2);
-            SHELVES[i] = shelf.immutable();
+            SHELVES[i] = i < found.size() ? found.get(i) : null;
         }
-
-        // ---- the sealed north spine: the year's halls, not yet open ----
-        for (int zz = z0 - 1; zz >= z0 - 6; zz--) {
-            for (int dx = -1; dx <= 1; dx++) {
-                graveyard.setBlock(new BlockPos(cx + dx, FLOOR_Y - 1, zz), floor, 2);
-                for (int dy = 0; dy <= 3; dy++) {
-                    graveyard.setBlock(new BlockPos(cx + dx, FLOOR_Y + dy, zz),
-                            zz == z0 - 6 ? Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState() : air, 2);
-                }
-                graveyard.setBlock(new BlockPos(cx + dx, FLOOR_Y + 4, zz), wall, 2);
-            }
-            graveyard.setBlock(new BlockPos(cx - 2, FLOOR_Y + 1, zz), wall, 2);
-            graveyard.setBlock(new BlockPos(cx - 2, FLOOR_Y + 2, zz), wall, 2);
-            graveyard.setBlock(new BlockPos(cx - 2, FLOOR_Y, zz), wall, 2);
-            graveyard.setBlock(new BlockPos(cx + 2, FLOOR_Y, zz), wall, 2);
-            graveyard.setBlock(new BlockPos(cx + 2, FLOOR_Y + 1, zz), wall, 2);
-            graveyard.setBlock(new BlockPos(cx + 2, FLOOR_Y + 2, zz), wall, 2);
+        if (found.size() != 7) {
+            System.out.println("[CharonsEcho] crypt week room has " + found.size()
+                    + " shelves (expected 7)");
         }
-        sealSign(graveyard, new BlockPos(cx, FLOOR_Y, z0 - 5));
-
-        spineX = cx;
-        spineZ = z0;
+        // The sealed spine runs WEST now (the north wall belongs to the
+        // day-shelves); halls will alternate north and south of it.
+        spineX = cx - 8;                       // the corridor's east face
+        spineZ = zc;                           // the passage's z line
+        layout = 1;
+        ensureSpine(graveyard, 0);
         built = true;
         save();
         refreshShelves(server);
-        System.out.println("[CharonsEcho] the crypt is carved: week room at "
-                + cx + "," + FLOOR_Y + "," + rz + " with 7 day-shelves");
+        System.out.println("[CharonsEcho] the crypt is built from the kit: week room at "
+                + cx + "," + FLOOR_Y + "," + zc + " with " + found.size() + " day-shelves");
+    }
+
+    // ------------------------------------------------- template-crypt helpers
+
+    /** Solid earth around a paste site — the crypt sits in rock, not caves. */
+    private static void bury(ServerLevel level, int x1, int y1, int z1, int x2, int y2, int z2) {
+        box(level, x1, y1, z1, x2, y2, z2, Blocks.DEEPSLATE);
+    }
+
+    private static void box(ServerLevel level, int x1, int y1, int z1,
+            int x2, int y2, int z2, net.minecraft.world.level.block.Block block) {
+        BlockState state = block.defaultBlockState();
+        for (int x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) {
+            for (int zz = Math.min(z1, z2); zz <= Math.max(z1, z2); zz++) {
+                level.getChunk(x >> 4, zz >> 4);
+                for (int yy = Math.min(y1, y2); yy <= Math.max(y1, y2); yy++) {
+                    level.setBlock(new BlockPos(x, yy, zz), state, 2);
+                }
+            }
+        }
+    }
+
+    /** Shrine doctrine: paste centered, rotating about the middle. */
+    private static void pasteAt(ServerLevel level, StructureTemplate template,
+            int centerX, int bottomY, int centerZ, Rotation rotation) {
+        var size = template.getSize();
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                level.getChunk((centerX + dx * size.getX() / 2) >> 4,
+                        (centerZ + dz * size.getZ() / 2) >> 4);
+            }
+        }
+        BlockPos at = new BlockPos(centerX - size.getX() / 2, bottomY,
+                centerZ - size.getZ() / 2);
+        StructurePlaceSettings settings = new StructurePlaceSettings()
+                .setRotation(rotation)
+                .setRotationPivot(new BlockPos(size.getX() / 2, 0, size.getZ() / 2));
+        template.placeInWorld(level, at, at, settings,
+                net.minecraft.util.RandomSource.create(at.asLong()), 2);
+    }
+
+    /** Every chiseled bookshelf in a box, in stable west-to-east order. */
+    private static java.util.List<BlockPos> scanShelves(ServerLevel level,
+            int x0, int y0, int z0, int w, int h, int d) {
+        var out = new java.util.ArrayList<BlockPos>();
+        for (BlockPos p : BlockPos.betweenClosed(x0, y0, z0, x0 + w - 1, y0 + h - 1, z0 + d - 1)) {
+            if (level.getBlockState(p).is(Blocks.CHISELED_BOOKSHELF)) {
+                out.add(p.immutable());
+            }
+        }
+        out.sort(java.util.Comparator.<BlockPos>comparingInt(BlockPos::getX)
+                .thenComparingInt(BlockPos::getZ));
+        return out;
+    }
+
+    /**
+     * The corridor, tiled westward, always ending in the seal. Idempotent:
+     * re-pasting existing tiles reproduces them exactly, and the corridor's
+     * kept air erases the old seal as the spine grows past it.
+     */
+    private static void ensureSpine(ServerLevel level, int segments) {
+        var manager = level.getServer().getStructureTemplateManager();
+        var corridor = manager.get(Identifier.fromNamespaceAndPath(CharonsEcho.MOD_ID, "crypt_corridor_1"));
+        var seal = manager.get(Identifier.fromNamespaceAndPath(CharonsEcho.MOD_ID, "crypt_seal_1"));
+        if (corridor.isEmpty() || seal.isEmpty()) return;
+        int tiles = 2 * segments + 1;
+        int zc = spineZ;
+        for (int k = 0; k < tiles; k++) {
+            int tileCx = spineX - 3 - 7 * k;
+            bury(level, tileCx - 4, FLOOR_Y - 2, zc - 4, tileCx + 4, FLOOR_Y + 7, zc + 4);
+            pasteAt(level, corridor.get(), tileCx, FLOOR_Y - 1, zc, Rotation.CLOCKWISE_90);
+        }
+        // Open the week room's west wall into the first tile.
+        box(level, spineX + 1, FLOOR_Y, zc - 1, spineX + 1, FLOOR_Y + 2, zc + 1, Blocks.AIR);
+        // The seal stands inside the last tile, facing back east.
+        int sealCx = spineX - 3 - 7 * (tiles - 1) - 1;
+        pasteAt(level, seal.get(), sealCx, FLOOR_Y, zc, Rotation.COUNTERCLOCKWISE_90);
+        sealSign(level, new BlockPos(sealCx + 2, FLOOR_Y, zc));
     }
 
     /**
@@ -252,13 +310,21 @@ public final class Crypt {
         }
         for (String ym : yms) {
             if (!MONTHS.containsKey(ym)) {
-                carveMonthHall(graveyard, ym, MONTHS.size());
+                if (layout == 1) {
+                    templateMonthHall(graveyard, ym, MONTHS.size());
+                } else {
+                    carveMonthHall(graveyard, ym, MONTHS.size());
+                }
                 save();
             }
         }
         // Idempotent: existing halls get their corridor sign (and lose the
         // old inside one) — signs belong OUTSIDE the door.
-        MONTHS.forEach((ym, shelf) -> hallSign(graveyard, ym, shelf));
+        if (layout == 1) {
+            MONTHS.forEach((ym, shelf) -> templateHallSign(graveyard, ym, shelf));
+        } else {
+            MONTHS.forEach((ym, shelf) -> hallSign(graveyard, ym, shelf));
+        }
     }
 
     /**
@@ -368,6 +434,66 @@ public final class Crypt {
         System.out.println("[CharonsEcho] the crypt grows: the hall of " + ym + " opens");
     }
 
+    /**
+     * A hand-built month hall (crypt_room_1), pasted off the westward spine —
+     * north and south alternating. The hall's ledger shelf is wherever the
+     * builder put it; the mod finds it by scan.
+     */
+    private static void templateMonthHall(ServerLevel graveyard, String ym, int m) {
+        var manager = graveyard.getServer().getStructureTemplateManager();
+        var hall = manager.get(Identifier.fromNamespaceAndPath(CharonsEcho.MOD_ID, "crypt_room_1"));
+        if (hall.isEmpty()) return;
+        int s = m / 2;
+        boolean north = (m % 2 == 0);
+        int zc = spineZ;
+        ensureSpine(graveyard, s + 1);
+        int xj = spineX - 17 - 14 * s;         // this hall's spine junction
+        int hallCz = north ? zc - 14 : zc + 14;
+        bury(graveyard, xj - 11, FLOOR_Y - 2, hallCz - 11, xj + 11, FLOOR_Y + 7, hallCz + 11);
+        pasteAt(graveyard, hall.get(), xj, FLOOR_Y - 1, hallCz,
+                north ? Rotation.NONE : Rotation.CLOCKWISE_180);
+        // Punch the corridor wall into the hall's open arch.
+        int wall1 = north ? zc - 2 : zc + 2;
+        int wall2 = north ? zc - 3 : zc + 3;
+        box(graveyard, xj - 1, FLOOR_Y, Math.min(wall1, wall2),
+                xj + 1, FLOOR_Y + 2, Math.max(wall1, wall2), Blocks.AIR);
+        // The month's ledger shelf: found, not computed.
+        var shelves = scanShelves(graveyard, xj - 10, FLOOR_Y - 1,
+                north ? zc - 24 : zc + 4, 21, 8, 21);
+        BlockPos shelf = shelves.isEmpty()
+                ? new BlockPos(xj, FLOOR_Y + 1, north ? zc - 23 : zc + 23)
+                : shelves.get(0);
+        if (shelves.isEmpty()) {
+            graveyard.setBlock(shelf, Blocks.CHISELED_BOOKSHELF.defaultBlockState(), 2);
+        }
+        MONTHS.put(ym, shelf.immutable());
+        templateHallSign(graveyard, ym, shelf);
+        System.out.println("[CharonsEcho] the crypt grows: the hall of " + ym + " opens");
+    }
+
+    /** The nameplate beside a template hall's junction, readable from the spine. */
+    private static void templateHallSign(ServerLevel graveyard, String ym, BlockPos shelf) {
+        int xj = shelf.getX();
+        boolean north = shelf.getZ() < spineZ;
+        BlockPos signPos = new BlockPos(xj + 2, FLOOR_Y + 2, spineZ + (north ? -1 : 1));
+        var facing = north ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.NORTH;
+        if (!graveyard.getBlockState(signPos).is(Blocks.PALE_OAK_WALL_SIGN)) {
+            graveyard.setBlock(signPos, Blocks.PALE_OAK_WALL_SIGN.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.state.properties
+                            .BlockStateProperties.HORIZONTAL_FACING, facing), 2);
+        }
+        if (graveyard.getBlockEntity(signPos) instanceof SignBlockEntity sign) {
+            String label = LocalDate.parse(ym + "-01")
+                    .format(DateTimeFormatter.ofPattern("MMMM yyyy"));
+            SignText text = com.charonsecho.Signs.text(Component.empty(),
+                    Component.literal("The Hall of"),
+                    Component.literal(label)).withGlowingText(true);
+            sign.setText(text, SignTextSlot.FRONT);
+            sign.setText(text, SignTextSlot.BACK);
+            sign.setChanged();
+        }
+    }
+
     /** The hall's shelf: the whole month's ledger, paged and searchable. */
     private static void openMonth(ServerPlayer player, String ym) {
         String label = LocalDate.parse(ym + "-01")
@@ -460,6 +586,7 @@ public final class Crypt {
 
     public static void load(MinecraftServer server) {
         built = false;
+        layout = 0;
         spineX = Integer.MIN_VALUE;
         MONTHS.clear();
         for (int i = 0; i < 7; i++) SHELVES[i] = null;
@@ -468,6 +595,7 @@ public final class Crypt {
         try {
             CompoundTag root = CharonStorage.read(file);
             built = root.getBooleanOr("built", false);
+            layout = root.getIntOr("layout", 0);
             long[] shelves = root.getLongArray("shelves").orElse(new long[0]);
             for (int i = 0; i < Math.min(7, shelves.length); i++) {
                 SHELVES[i] = BlockPos.of(shelves[i]);
@@ -497,6 +625,7 @@ public final class Crypt {
             Files.createDirectories(file.getParent());
             CompoundTag root = new CompoundTag();
             root.putBoolean("built", built);
+            root.putInt("layout", layout);
             long[] shelves = new long[7];
             for (int i = 0; i < 7; i++) {
                 shelves[i] = SHELVES[i] == null ? 0 : SHELVES[i].asLong();

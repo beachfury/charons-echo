@@ -27,12 +27,20 @@ public final class Shrine {
     private Shrine() {}
 
     public static int place(ServerPlayer player) {
+        return placeLandmark(player, "spawn_shrine",
+                "The shrine rises. Touch its frame with an obol, and the gate will breathe.");
+    }
+
+    /** A landmark pasted where the gamemaster stands, rotated to face them
+     *  (Studio convention: a build's front faces south). Shared by the
+     *  shrine, the Charon memorial, and the Styx dock. */
+    public static int placeLandmark(ServerPlayer player, String name, String message) {
         ServerLevel level = (ServerLevel) player.level();
         var opt = level.getServer().getStructureTemplateManager().get(
-                Identifier.fromNamespaceAndPath(CharonsEcho.MOD_ID, "spawn_shrine"));
+                Identifier.fromNamespaceAndPath(CharonsEcho.MOD_ID, name));
         if (opt.isEmpty()) {
             player.sendSystemMessage(Component.literal(
-                    "The shrine template is missing from this build.")
+                    "The '" + name + "' template is missing from this build.")
                     .withStyle(ChatFormatting.RED));
             return 0;
         }
@@ -65,8 +73,7 @@ public final class Shrine {
                 .setRotationPivot(new BlockPos(size.getX() / 2, 0, size.getZ() / 2));
         template.placeInWorld(level, at, at, settings,
                 RandomSource.create(center.asLong()), 2);
-        player.sendSystemMessage(Component.literal(
-                "The shrine rises. Touch its frame with an obol, and the gate will breathe.")
+        player.sendSystemMessage(Component.literal(message)
                 .withStyle(ChatFormatting.DARK_PURPLE));
         return 1;
     }

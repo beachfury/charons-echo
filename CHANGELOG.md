@@ -20,12 +20,18 @@
   doesn't care), lays a hand-built abutment at each bank, and tiles span
   segments between, lantern posts and swagged chains included. The stones
   dissolve into the bridge. Config: `bridge-max-span` (default 48).
-- **New shipped landmarks, awaiting their systems:** the Charon memorial
-  (the ferryman poling his skiff across a sunken pool), the Styx dock, and
-  the five-piece hand-built crypt kit. Their wiring — the crypt re-carved
-  from templates, the memorial and dock placed on the river — lands in
-  coming updates; the builds ship now so the Studio stays the single source
-  of truth.
+- **The crypt is hand-built now.** New worlds (and old ones after the
+  documented `crypt.dat` reset) assemble the crypt from the five-piece kit:
+  the vaulted vestibule takes the last descent, the week room's seven
+  day-shelves are found wherever the builder set them, month halls paste
+  whole off a westward spine — north and south alternating — and the seal
+  re-stands at the corridor's end as history grows past it. Worlds built
+  before this update keep their carved crypt untouched.
+- **Two new landmarks placed by gamemasters:** `/charon memorial` raises the
+  Charon memorial — the ferryman poling his skiff across a sunken pool,
+  offering pedestals at the rim — and `/charon dock` sets the Styx dock at
+  the water's edge, bell and all. Both paste facing the placer, shrine
+  doctrine.
 
 ## 1.3.2 — the Ferryman's mint
 

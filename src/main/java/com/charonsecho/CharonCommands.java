@@ -151,6 +151,16 @@ public final class CharonCommands {
                 }))
 
                 // ---- builder tier ----
+                .then(Commands.literal("memorial").executes(ctx -> {
+                    ServerPlayer player = admin(ctx);
+                    return player == null ? 0 : Shrine.placeLandmark(player, "charon_memorial",
+                            "The Ferryman takes his place. Leave a coin at the rim, if you're wise.");
+                }))
+                .then(Commands.literal("dock").executes(ctx -> {
+                    ServerPlayer player = admin(ctx);
+                    return player == null ? 0 : Shrine.placeLandmark(player, "styx_dock",
+                            "The dock waits at the water's edge. Ring the bell and see who answers.");
+                }))
                 .then(Commands.literal("bridge").executes(ctx -> {
                     ServerPlayer player = builder(ctx);
                     return player == null ? 0
