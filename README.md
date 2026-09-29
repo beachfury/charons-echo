@@ -162,6 +162,12 @@ world:
   other across the water — then `/charon bridge` near either stone. The mod
   measures the river and tiles the bridge kit across it; the stones dissolve
   into the abutments.
+- **The crypt, re-sunk:** one stone this time — place chiseled deepslate
+  with a wall sign reading `crypt` or `stairwell`; the sign's face is the
+  way the portal doorway will look (sign and doorway share a direction),
+  and the stairwell chains down away behind it. Then `/charon crypt` near
+  the stone. Any earlier crypt is entombed, its mouth walled shut, and the
+  month halls regrow from the ledger at the new site.
 - Sets (style families): `/charon set new <name> [size]`, with a
   trust/approve/reopen lifecycle. Each graveyard region draws from ONE set.
 

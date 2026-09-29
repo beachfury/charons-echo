@@ -22,11 +22,22 @@
   dissolve into the bridge. Config: `bridge-max-span` (default 48).
 - **The crypt is hand-built now.** New worlds (and old ones after the
   documented `crypt.dat` reset) assemble the crypt from the five-piece kit:
-  the vaulted vestibule takes the last descent, the week room's seven
-  day-shelves are found wherever the builder set them, month halls paste
-  whole off a westward spine — north and south alternating — and the seal
-  re-stands at the corridor's end as history grows past it. Worlds built
+  the barrow portal stands at the top where the church's lodestone marks
+  it, the same stairwell unit chains down four blocks a flight until the
+  floor lies below the rivers (start it at y200 and the chain simply
+  grows), the week room's seven day-shelves are found wherever the builder
+  set them, month halls paste whole off the spine — alternating sides —
+  and the seal re-stands at the corridor's end as history grows past it.
+  Underground, each stairwell section gets a rock roof and the surface it
+  disturbs is put back exactly — no scar across the yard. Worlds built
   before this update keep their carved crypt untouched.
+- **The crypt can be re-sunk where you choose.** Bridge doctrine, one
+  stone: place chiseled deepslate with a wall sign reading "crypt" or
+  "stairwell" — the sign's face is the way the portal doorway will look,
+  and the descent runs away behind it — then `/charon crypt` near the
+  stone (gravekeeper tier). The whole crypt rebuilds there in any of the
+  four facings; the old crypt is entombed, its portal mouth walled shut,
+  and every month hall regrows from the ledger at the new site.
 - **Two new landmarks placed by gamemasters:** `/charon memorial` raises the
   Charon memorial — the ferryman poling his skiff across a sunken pool,
   offering pedestals at the rim — and `/charon dock` sets the Styx dock at

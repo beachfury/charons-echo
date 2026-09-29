@@ -124,7 +124,7 @@ public final class CharonCommands {
         dispatcher.register(Commands.literal("charon")
                 .executes(ctx -> {
                     ctx.getSource().sendSystemMessage(Component.literal(
-                            "Charon's Echo — ledger | oath [quit] || builders: studio | export | place | plot | set | bridge || "
+                            "Charon's Echo — ledger | oath [quit] || builders: studio | export | place | plot | set | bridge | crypt || "
                             + "admins: visit | spawn here | back | obol [n] | revive | builder | orchard | "
                             + "rebuild-graves | rebuild-decor | testmode")
                             .withStyle(ChatFormatting.GRAY));
@@ -165,6 +165,11 @@ public final class CharonCommands {
                     ServerPlayer player = builder(ctx);
                     return player == null ? 0
                             : com.charonsecho.graveyard.Bridges.build(player);
+                }))
+                .then(Commands.literal("crypt").executes(ctx -> {
+                    ServerPlayer player = builder(ctx);
+                    return player == null ? 0
+                            : com.charonsecho.graveyard.Crypt.place(player);
                 }))
                 .then(Commands.literal("studio").executes(ctx -> {
                     ServerPlayer player = builder(ctx);
