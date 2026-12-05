@@ -31,6 +31,17 @@
   Underground, each stairwell section gets a rock roof and the surface it
   disturbs is put back exactly — no scar across the yard. Worlds built
   before this update keep their carved crypt untouched.
+- **Every month hall is a calendar.** One shelf for a whole month made the
+  big room pointless. Each hall now lays a floor island of day-shelves in
+  the middle of the room — seven weekday columns, week rows deep, aligned
+  like the month's own page, blank corners where the month doesn't reach.
+  Click a day, read that day's dead; every cell fills with its own day's
+  weight in books. The week room's seven rolling shelves stay as the quick
+  way to the recent dead.
+- **The barrow portal no longer wounds the church.** The stairwell kit's
+  open sky used to carve through whatever roof or wall stood above the
+  entrance; the build now heals every hole it would open above its own
+  crown, and puts back the ground each buried stairwell section disturbs.
 - **The crypt can be re-sunk where you choose.** Bridge doctrine, one
   stone: place chiseled deepslate with a wall sign reading "crypt" or
   "stairwell" — the sign's face is the way the portal doorway will look,
