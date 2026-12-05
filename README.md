@@ -40,10 +40,12 @@ Built for the CurseForge **Minecraft ModJam 2026 — "Echoes of the Past."**
 - **The church** on the plateau: the **Broker** sells Stygian Seeds, the
   **Scrivener** hands out free books so the dead can write their stories, and
   the **Book of the Dead** rests on the lectern.
-- **The crypt grows with the dead** — beneath the church, seven day-shelves
-  hold a rolling week of the fallen, and the first death of every month breaks
-  the seal and carves that month's hall. A year-old server has a corridor
-  twelve halls deep.
+- **The crypt grows with the dead** — the barrow portal in the church takes
+  you down a hand-built stairwell to the week room, where seven day-shelves
+  hold a rolling week of the fallen. The first death of every month breaks
+  the seal and opens that month's hall: a calendar laid out on the floor,
+  one shelf per day, aligned like the month's own page. A year-old server
+  has a corridor twelve halls deep.
 - **Grave books and flower tributes** — the Scrivener hands out free books;
   write your death story into your stone. The living shift-click flowers onto
   graves (one per mourner — the only color in this world), and the most-mourned
@@ -76,11 +78,9 @@ settled ground; the front marches on.
 
 ## In the works / coming soon
 
-- **The hand-built crypt** — the current stairwell and halls are carved by
-  code; a full hand-built crypt kit (stairwell, week room, month halls, seals)
-  will replace them piece by piece.
-- **Ruins** — remnants of the folk who came before, joining the scattered
-  wilds.
+- **The Crossing** — death becomes a journey: the dead wake on a particle
+  bridge over the void and walk the procession to the platforms where
+  their choices wait, instead of simply appearing in the graveyard.
 - **A moonlit sky** — an optional skybox with real moon phases over the
   eternal night.
 - **More of everything** — headstones, trees, gates, and whole style families
