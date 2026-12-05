@@ -154,16 +154,63 @@ public final class Crypt {
                 return InteractionResult.PASS;
             }
             int idx = shelfIndex(hit.getBlockPos());
-            String month = idx < 0 ? monthOfShelf(hit.getBlockPos()) : null;
-            if (idx < 0 && month == null) return InteractionResult.PASS;
+            // Template halls are calendars (a shelf per day); legacy halls
+            // keep their single whole-month shelf.
+            long hallDay = idx < 0 && layout == 1 ? dayOfHallShelf(world, hit.getBlockPos()) : -1;
+            String month = idx < 0 && layout == 0 ? monthOfShelf(hit.getBlockPos()) : null;
+            if (idx < 0 && hallDay < 0 && month == null) return InteractionResult.PASS;
             if (!(player instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
             if (idx >= 0) {
                 openDay(sp, idx);
+            } else if (hallDay >= 0) {
+                openHallDay(sp, LocalDate.ofEpochDay(hallDay));
             } else {
                 openMonth(sp, month);
             }
             return InteractionResult.SUCCESS;
         });
+    }
+
+    /**
+     * Which calendar day a clicked hall shelf stands for, as an epoch day —
+     * or -1. Nothing is stored per shelf: every cell derives from its hall's
+     * anchor (row 0, column 0), the month's length, and the weekday of its
+     * first, whichever way the crypt faces.
+     */
+    private static long dayOfHallShelf(net.minecraft.world.level.Level level, BlockPos pos) {
+        if (!level.getBlockState(pos).is(Blocks.CHISELED_BOOKSHELF)) return -1;
+        for (var e : MONTHS.entrySet()) {
+            BlockPos anchor = e.getValue();
+            if (pos.getY() != anchor.getY()) continue;
+            boolean north = localZ(anchor) < spineLZ;
+            int side = north ? 1 : -1;
+            int c = side * (localX(pos) - localX(anchor));
+            int r = side * (localZ(pos) - localZ(anchor));
+            if (c < 0 || c > 6 || r < 0 || r > 5) continue;
+            LocalDate first = LocalDate.parse(e.getKey() + "-01");
+            int day = r * 7 + c - (first.getDayOfWeek().getValue() - 1) + 1;
+            if (day < 1 || day > first.lengthOfMonth()) continue;
+            return first.withDayOfMonth(day).toEpochDay();
+        }
+        return -1;
+    }
+
+    /** A hall calendar cell: that one day's dead, wherever in history. */
+    private static void openHallDay(ServerPlayer player, LocalDate day) {
+        String label = day.format(DateTimeFormatter.ofPattern("MMM d, yyyy"));
+        var fallen = new java.util.ArrayList<GraveManager.Grave>();
+        for (GraveManager.Grave grave : GraveManager.all()) {
+            if (grave.epochMillis <= 0) continue;
+            LocalDate graveDay = Instant.ofEpochMilli(grave.epochMillis)
+                    .atZone(ZoneId.systemDefault()).toLocalDate();
+            if (!graveDay.equals(day)) continue;
+            fallen.add(grave);
+        }
+        fallen.sort((a, b) -> Long.compare(b.gameTime, a.gameTime));
+        player.level().playSound(null, player.blockPosition(),
+                SoundEvents.CHISELED_BOOKSHELF_PICKUP, SoundSource.BLOCKS, 0.8f, 0.7f);
+        GraveUi.openList(player, "Fallen " + label, fallen, null,
+                "No one fell this day.", 0, null);
     }
 
     private static String monthOfShelf(BlockPos pos) {
@@ -320,12 +367,17 @@ public final class Crypt {
             int grade = my - 4 * k;            // this unit's entrance feet-level
             int lcz = -3 - 7 * k;
             // Any unit whose seal reaches the surface band gets the ground
-            // it disturbs snapshotted and put back exactly (the portal at
-            // k = 0 stands in the open on purpose).
+            // it disturbs snapshotted and put back exactly. The portal at
+            // k = 0 stands in the open on purpose, but the template's empty
+            // upper layers must not carve whatever roof, beam, or wall
+            // stands over it — those cells are snapshotted too, and only
+            // the holes the paste opened are healed (its own crown stays).
             boolean nearSurface = k >= 1 && grade + 8 >= my - 1;
-            if (nearSurface) {
+            int snapLo = k == 0 ? my + 4 : my - 1;
+            boolean snap = nearSurface || k == 0;
+            if (snap) {
                 for (int lx = -3; lx <= 3; lx++) {
-                    for (int y = my - 1; y <= grade + 8; y++) {
+                    for (int y = snapLo; y <= grade + 8; y++) {
                         for (int lz = lcz - 3; lz <= lcz + 3; lz++) {
                             BlockPos p = world(lx, y, lz);
                             graveyard.getChunk(p.getX() >> 4, p.getZ() >> 4);
@@ -341,8 +393,13 @@ public final class Crypt {
             if (k >= 2) {
                 buryL(graveyard, -3, grade + 4, lcz - 3, 3, Math.min(grade + 8, my - 1), lcz + 3);
             }
-            if (nearSurface) {
-                surface.forEach((p, s) -> graveyard.setBlock(p, s, 2));
+            if (snap) {
+                boolean partial = k == 0;
+                surface.forEach((p, s) -> {
+                    if (!partial || (graveyard.getBlockState(p).isAir() && !s.isAir())) {
+                        graveyard.setBlock(p, s, 2);
+                    }
+                });
                 surface.clear();
             }
         }
@@ -477,15 +534,20 @@ public final class Crypt {
         sealSign(level, world(sealLx + 2, floorY, zc));
         // Re-pasted tiles carry the template's unbroken shell — every known
         // hall's doorway must be punched again, every time.
-        for (BlockPos shelf : MONTHS.values()) {
-            punchHallDoor(level, shelf);
+        for (BlockPos anchor : MONTHS.values()) {
+            boolean north = localZ(anchor) < spineLZ;
+            punchHallDoor(level, hallJunction(anchor, north), north);
         }
     }
 
-    /** The doorway between the spine and a hall, derived from its shelf. */
-    private static void punchHallDoor(ServerLevel level, BlockPos shelf) {
-        int lxj = localX(shelf);
-        boolean north = localZ(shelf) < spineLZ;
+    /** A hall's spine junction x, derived from its calendar anchor (the
+     *  grid's row-0/column-0 cell sits 3 off the junction, doorway side). */
+    private static int hallJunction(BlockPos anchor, boolean north) {
+        return localX(anchor) + (north ? 3 : -3);
+    }
+
+    /** The doorway between the spine and a hall, at its junction. */
+    private static void punchHallDoor(ServerLevel level, int lxj, boolean north) {
         int w1 = north ? spineLZ - 2 : spineLZ + 2;
         int w2 = north ? spineLZ - 4 : spineLZ + 4;
         boxL(level, lxj - 1, floorY, w1, lxj + 1, floorY + 2, w2, Blocks.AIR);
@@ -681,25 +743,38 @@ public final class Crypt {
         // Punch clean through: corridor shell AND the hall's face plane —
         // the arch should be open in the template, but a doorway is not a
         // thing to leave to luck.
-        punchHallDoor(graveyard, world(lxj, floorY + 1, north ? zc - 23 : zc + 23));
-        // The month's ledger shelf: found, not computed.
-        var shelves = scanShelvesL(graveyard, lxj - 10, floorY - 1,
-                north ? zc - 24 : zc + 4, 21, 8, 21);
-        BlockPos shelf = shelves.isEmpty()
-                ? world(lxj, floorY + 1, north ? zc - 23 : zc + 23)
-                : shelves.get(0);
-        if (shelves.isEmpty()) {
-            graveyard.setBlock(shelf, Blocks.CHISELED_BOOKSHELF.defaultBlockState(), 2);
+        punchHallDoor(graveyard, lxj, north);
+        // THE HALL IS A CALENDAR: a floor island of day-shelves in the
+        // middle of the room, seven weekday columns wide, week rows deep,
+        // aligned like the month's own page — blank corners where the month
+        // doesn't reach. One shelf per day; click a day, read its dead.
+        int side = north ? 1 : -1;             // rows read from the doorway
+        var shelfFace = dirL(north ? net.minecraft.core.Direction.SOUTH
+                : net.minecraft.core.Direction.NORTH);
+        LocalDate first = LocalDate.parse(ym + "-01");
+        int offset = first.getDayOfWeek().getValue() - 1;   // Monday = column 0
+        int len = first.lengthOfMonth();
+        for (int day = 1; day <= len; day++) {
+            int idx = offset + day - 1;
+            int c = idx % 7;
+            int r = idx / 7;
+            BlockPos cell = world(lxj + side * (c - 3), floorY, hallLz + side * (r - 3));
+            graveyard.setBlock(cell, Blocks.CHISELED_BOOKSHELF.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.state.properties
+                            .BlockStateProperties.HORIZONTAL_FACING, shelfFace), 2);
         }
-        MONTHS.put(ym, shelf.immutable());
-        templateHallSign(graveyard, ym, shelf);
-        System.out.println("[CharonsEcho] the crypt grows: the hall of " + ym + " opens");
+        // The anchor is the calendar's (row 0, column 0) cell — every other
+        // day derives from it, whichever way the crypt faces.
+        MONTHS.put(ym, world(lxj - 3 * side, floorY, hallLz - 3 * side).immutable());
+        templateHallSign(graveyard, ym, MONTHS.get(ym));
+        System.out.println("[CharonsEcho] the crypt grows: the hall of " + ym
+                + " opens, " + len + " days on its calendar");
     }
 
     /** The nameplate beside a template hall's junction, readable from the spine. */
-    private static void templateHallSign(ServerLevel graveyard, String ym, BlockPos shelf) {
-        int lxj = localX(shelf);
-        boolean north = localZ(shelf) < spineLZ;
+    private static void templateHallSign(ServerLevel graveyard, String ym, BlockPos anchor) {
+        boolean north = localZ(anchor) < spineLZ;
+        int lxj = hallJunction(anchor, north);
         BlockPos signPos = world(lxj + 2, floorY + 2, spineLZ + (north ? -1 : 1));
         var signFace = dirL(north ? net.minecraft.core.Direction.SOUTH
                 : net.minecraft.core.Direction.NORTH);
@@ -774,16 +849,38 @@ public final class Crypt {
             }
             graveyard.setBlock(SHELVES[i], state, 3);
         }
-        // The month halls' shelves fill the same way — a month's weight in books.
-        MONTHS.forEach((ym, shelfPos) -> {
-            graveyard.getChunk(shelfPos.getX() >> 4, shelfPos.getZ() >> 4);
-            BlockState state = graveyard.getBlockState(shelfPos);
-            if (!state.is(Blocks.CHISELED_BOOKSHELF)) return;
-            int fallen = monthCounts.getOrDefault(ym, 0);
-            for (int s = 0; s < 6; s++) {
-                state = state.setValue(slotProps.get(s), s < Math.min(fallen, 6));
+        // The month halls fill day by day: every calendar cell shows its
+        // own day's weight in books. Legacy halls keep the month total on
+        // their single shelf.
+        MONTHS.forEach((ym, anchor) -> {
+            graveyard.getChunk(anchor.getX() >> 4, anchor.getZ() >> 4);
+            if (layout != 1) {
+                BlockState state = graveyard.getBlockState(anchor);
+                if (!state.is(Blocks.CHISELED_BOOKSHELF)) return;
+                int fallen = monthCounts.getOrDefault(ym, 0);
+                for (int s = 0; s < 6; s++) {
+                    state = state.setValue(slotProps.get(s), s < Math.min(fallen, 6));
+                }
+                graveyard.setBlock(anchor, state, 3);
+                return;
             }
-            graveyard.setBlock(shelfPos, state, 3);
+            boolean north = localZ(anchor) < spineLZ;
+            int side = north ? 1 : -1;
+            LocalDate first = LocalDate.parse(ym + "-01");
+            int offset = first.getDayOfWeek().getValue() - 1;
+            for (int day = 1; day <= first.lengthOfMonth(); day++) {
+                int idx2 = offset + day - 1;
+                BlockPos cell = world(localX(anchor) + side * (idx2 % 7),
+                        anchor.getY(), localZ(anchor) + side * (idx2 / 7));
+                graveyard.getChunk(cell.getX() >> 4, cell.getZ() >> 4);
+                BlockState state = graveyard.getBlockState(cell);
+                if (!state.is(Blocks.CHISELED_BOOKSHELF)) continue;
+                int fallen = dayCounts.getOrDefault(first.withDayOfMonth(day), 0);
+                for (int s = 0; s < 6; s++) {
+                    state = state.setValue(slotProps.get(s), s < Math.min(fallen, 6));
+                }
+                graveyard.setBlock(cell, state, 3);
+            }
         });
     }
 
